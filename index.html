@@ -1,0 +1,104 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>江湖一爪 · 茶钱争夺战</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#102e31;color:#ffefc8;font-family:serif;display:grid;place-items:center;height:100dvh}main{width:min(100vw,155dvh,1200px)}canvas{display:block;width:100%;border-radius:12px}footer{display:flex;gap:1%;padding:1%}button{flex:1;background:#204549;border:1px solid #65807a;color:inherit;border-radius:10px;font:bold clamp(12px,2vw,21px) serif;padding:1% 0}button:active{background:#ac542f}small{display:block;font:12px sans-serif;color:#b2cbc0;margin-top:3px}button:nth-child(3){margin-right:4%}button:nth-child(4){background:#a64229}p{text-align:center;font-size:13px;margin:4px}@media(orientation:landscape){p{display:none}}@media(orientation:portrait){button{height:62px}}
+</style><main><canvas width=1200 height=630></canvas><footer></footer><p>横屏体验更好 · 轻点画面开始</p></main>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),ink='#183237',gold='#ffe2a1',red='#bd412b',cream='#fff5da',M=Math,abs=M.abs,s=M.sin
+function oval(x,y,a,b,f){g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()}
+function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
+function line(f,w,...p){g.strokeStyle=f;g.lineWidth=w;g.lineCap='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+function poly(f,...p){line(f,1,...p);g.fillStyle=f;g.fill()}
+function txt(a,x,y,n,f=ink){g.fillStyle=f;g.font='bold '+n+'px STKaiti,KaiTi,serif';g.textAlign='center';g.fillText(a,x,y)}
+let bg=document.createElement('canvas');bg.width=1200;bg.height=630
+let sky=g.createLinearGradient(0,0,0,500);sky.addColorStop(0,'#88c4bd');sky.addColorStop(.68,'#fff0c6');sky.addColorStop(1,'#79bab0');box(0,0,1200,630,sky);oval(755,194,84,84,'#fff6d2')
+for(let j=0;j<3;j++){let points=[0,396];for(let x=0;x<=1200;x+=4)points.push(x,222+j*49+56*s(x/115+j*4)+22*s(x/39+j)+5*s(x/9)+M.random()*6);poly(['#93b6a970','#679a9488','#396f6c99'][j],...points,1200,396)}
+box(0,381,1200,130,'#86bab0');for(let i=0;i<170;i++)box(M.random()*1200,382+M.random()*122,M.random()*80,2,'#fff4ce65')
+for(let i=0;i<4;i++){let y=370-i*38,w=89-i*13;box(970-w*.5,y-30,w,35,'#39615c');poly('#294e4b',970-w,y-40,970,y-58,970+w,y-40,970+w*.72,y-28,970-w*.72,y-28);for(let k=-1;k<=1;k++)box(966+k*17,y-23,7,15,gold)}
+line(ink,4,970,205,970,240)
+for(let x=0;x<1200;x+=134){box(x,427,14,90,'#46514a');box(x-4,425,22,8,'#956d4c')}
+box(0,446,1200,10,'#5a4840')
+for(let i=0;i<6;i++){let y=510+i*21;box(0,y,1200,21,i%2?'#ad7752':'#c38e60');box(0,y,1200,3,'#624638');for(let x=i*91%270;x<1200;x+=270){box(x,y,3,21,'#654737');box(x+14,y+8,110,2,'#85583770')}}
+line(ink,22,0,290,59,168,199,115,310,0);line(ink,9,80,158,291,148,402,90)
+for(let i=0;i<140;i++){let x=M.random()*405;oval(x,112-x*.16+M.random()*61,10+M.random()*26,13,['#24534c','#386e5b','#628659'][i%3])}
+for(let x of [92,228]){let y=x==92?263:218;line(ink,3,x,147,x,y+66);oval(x,y,31,41,red);oval(x,y,21,39,'#ec6840');box(x-18,y-42,36,7,ink);box(x-18,y+35,36,7,ink);txt(x==92?'茶':'酒',x,y+10,26,cream)}
+bg.getContext('2d').drawImage(c,0,0)
+let mode='intro',lvl=0,t=0,last=0,keys={},audio,fx=[],names=['白掌柜','飞毛腿','鹅大侠'],hp,eh,max,x,y,v,e,dash,dir,guard,cd,hit,wind,wait,stun,energy,combo,chain,flash,slash,burst,inv
+function reset(){hp=100;eh=max=65+lvl*35;x=300;e=900;wait=1;y=v=dash=guard=cd=hit=wind=stun=combo=chain=flash=slash=burst=inv=0;energy=30;fx=[]}
+reset()
+function sound(f){if(!audio)return;let a=audio.createOscillator(),b=audio.createGain();a.frequency.value=f;b.gain.value=.08;b.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.22);a.connect(b);b.connect(audio.destination);a.start();a.stop(audio.currentTime+.23)}
+function pop(msg,X,Y){fx.push({msg,X,Y,a:.75})}
+function hurt(n){eh-=n;energy=M.min(100,energy+13);flash=.14;pop('−'+n,e,355);sound(270+combo*90)}
+function act(k){
+if(!audio&&window.AudioContext)audio=new AudioContext()
+if(mode!='play'){if(mode=='won')lvl++;if(mode=='end')lvl=0;if(mode!='pause')reset();mode='play';keys={};return}
+if(k=='p'){mode='pause';return}
+keys[k]=1
+if(k=='w'&&!y){v=770;sound(430)}
+if(k=='k'&&cd<=0){guard=.83;cd=.85;sound(570)}
+if(k=='l'&&inv<=0){dash=.18;inv=.47;dir=keys.a?-1:keys.d?1:M.sign(e-x)||1;sound(180)}
+if(k=='i'&&energy>=100){energy=0;burst=.5;hurt(34);energy=0;wind=0;stun=1;pop('满堂彩！',600,285)}
+if(k=='j'&&hit<=0){hit=.245;slash=.19;sound(150);if(abs(x-e)<169&&y<132){combo=chain>0?combo%3+1:1;chain=.85;hurt(combo==3?18:9);if(combo==3){pop('三连击',x,335);e+=M.sign(e-x)*65}}}
+check()}
+function check(){if(eh<=0)mode=lvl==2?'end':'won';else if(hp<=0)mode='lost'}
+function step(dt){
+dash-=dt;inv-=dt;guard-=dt;cd-=dt;stun-=dt;hit-=dt;slash-=dt;chain-=dt;burst-=dt;flash-=dt
+x+=dt*(dash>0?dir*1140:((keys.d||0)-(keys.a||0))*350);x=M.max(62,M.min(1138,x));v-=1750*dt;y=M.max(0,y+v*dt)
+let r=abs(e-x),q=M.sign(x-e)
+if(stun<=0){
+if(wind>0){wind-=dt;if(wind<=0){if(lvl==1)e+=q*M.min(102,M.max(0,r-80))
+if(abs(e-x)<182&&inv<=0&&y<104){if(guard>0){hurt(19);stun=1.45;energy=M.min(100,energy+22);pop('卸势！',x,310);sound(900)}else{hp-=10+lvl*3;inv=.38;pop('−'+(10+lvl*3),x,352);sound(88);x-=q*42}}
+wait=.95-lvl*.14}}
+else{wait-=dt;if(r>105)e+=q*dt*(126+lvl*46);if(wait<=0&&r<(lvl==1?260:154))wind=.8-lvl*.14}}
+e=M.max(60,M.min(1140,e));if(abs(e-x)<88&&y<80&&dash<=0)e=M.max(55,M.min(1145,x+(M.sign(e-x)||1)*88))
+check()}
+function actor(goose){
+let X=goose?e:x,Y=goose?0:y,F=(e>=x?1:-1)*(goose?-1:1)
+oval(X,538,64,10,'#37251855');g.save();g.translate(X,533-Y+3*s(t*6+goose));g.scale(F,1)
+if(goose){
+for(let i of [-22,22])oval(i,-5,17,7,'#e88832')
+oval(-5,-43,53,38,cream);poly(cream,-43,-53,-77,-75,-48,-29)
+line(cream,33,19,-43,wind>0?-6:24,-104)
+g.save();g.translate(wind>0?-6:24,-106);oval(0,0,32,29,cream);oval(36,6,24,9,'#ed8833');oval(13,-3,4,6,ink);line(ink,4,5,-14,20,-9);if(lvl)box(-30,-22,61,8,lvl==1?red:ink);g.restore()
+oval(-21,-44,30,19,'#e3dbc2');line([red,'#328686',ink][lvl],12,-6,-76,35,-71)
+if(wind>0){oval(0,-178,26,26,red);txt('！',4,-165,36,cream);box(-55,-146,110*wind/(.8-lvl*.14),5,red)}
+if(stun>0)txt('✦ ✦ ✦',0,-158,24,gold)
+if(flash>0)txt('✴',-40,-64,61,'white')
+}else{
+for(let i of [-23,23])oval(i,-6,16,9,ink)
+line('#e45532',12,-10,-73,-76,-80+8*s(t*7),-102,-65)
+poly(ink,-27,-76,26,-76,49,-12,-46,-12);line('#569889',8,-22,-66,14,-19);box(-32,-40,65,9,'#a66b3b')
+oval(0,-96,44,37,'#ffa95e');oval(9,-85,29,19,cream)
+for(let i of [-15,25])oval(i,-98,4,7,ink)
+txt('ω',6,-80,17);poly('#91502a',-66,-119,0,-159,68,-119);poly('#edb456',-55,-124,0,-159,54,-124);line(ink,5,-64,-119,66,-119)
+g.save();g.translate(32,-53);g.rotate(slash>0?1.2-slash*9:-.65);line('#6a3726',9,-14,0,23,0);line(gold,7,20,-14,20,14);line('#efffff',8,24,0,107,0);g.restore()
+if(slash>0||guard>0){g.beginPath();g.arc(0,-60,guard>0?84:146,-1.3,1);g.strokeStyle=guard>0?'#70fff1':cream;g.lineWidth=9;g.stroke()}
+}g.restore()}
+function draw(){
+g.drawImage(bg,0,0)
+for(let i=0;i<33;i++)oval((i*167+t*53)%1200,(i*79+t*32+18*s(t+i))%550,5,2,'#ffdbb4')
+actor(true);actor(false)
+if(mode=='play'){
+box(0,0,1200,104,'#102e31dd')
+txt('斗笠喵',104,38,25,cream);txt(names[lvl],1090,38,25,cream);txt('第 '+(lvl+1)+' / 3 局',600,56,25,gold);txt('暂停',600,87,18,cream)
+for(let i of [0,1]){box(50+i*670,52,430,15,'#ffffff33');box(50+i*670,52,430*(i?eh/max:hp/100),15,i?'#fa8961':'#75dfbd')}
+box(50,78,430*energy/100,7,gold);txt(energy>=100?'按 I 放绝招！':'气 '+energy,400,37,21,gold)
+txt(cd>0?'卸势冷却中':'卸势就绪',805,37,20,cream)
+if(burst>0)box(0,412,1200,40*burst,'#ffeb93dd')
+for(let f of fx)txt(f.msg,f.X,f.Y+f.a*60-55,32,ink)
+txt(wind>0?'现在按 K 卸势！':energy>=100?'气已满 · 按 I 使出满堂彩':'靠近按 J 连击　·　红叹号出现时按 K 卸势',600,600,26,cream)
+}else{
+box(0,0,1200,630,'#102e3126');box(336,99,528,355,'#123337f5');g.strokeStyle='#d6b579';g.lineWidth=2;g.strokeRect(346,109,508,335)
+txt('茶 钱 争 夺 战   /   '+(lvl+1)+' · 3',600,166,22,gold)
+txt(({intro:'江湖一爪',won:'承让啦',lost:'喝口茶再来',pause:'中场歇脚',end:'今日免单！'})[mode],600,260,70,cream)
+txt(({intro:'连胜三只鹅，掌柜请喝茶',won:'下一局 · '+names[lvl+1]+'　体力回满',lost:'看准红叹号，卸势能反击',pause:'茶还热着，慢慢来',end:'三战全胜，获封「茶摊大侠」'})[mode],600,312,24,gold)
+box(467,349,266,63,red);txt(({intro:'上 擂 台',won:'下一局',lost:'重试本局',pause:'继续过招',end:'再来一轮'})[mode],600,391,29,cream)
+}}
+function frame(now){let dt=M.min(.04,(now-last)/1000);last=now;t+=dt;if(mode=='play'){step(dt);fx=fx.filter(f=>(f.a-=dt)>0)}draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+let codes='adwjkli'
+;['◀','▶','轻功','挥剑','卸势','闪身','绝招'].forEach((a,i)=>{let b=document.createElement('button'),k=codes[i];b.innerHTML=a+'<small>'+k.toUpperCase()+'</small>';document.querySelector('footer').append(b);b.onpointerdown=u=>{b.setPointerCapture(u.pointerId);act(k)};b.onlostpointercapture=()=>keys[k]=0})
+c.onpointerdown=u=>{if(mode!='play'||u.offsetY<c.clientHeight/6)act('p')}
+onkeydown=u=>{let k=u.key.toLowerCase();if(!u.repeat&&[...codes,'p','enter',' '].includes(k))act(k)}
+onkeyup=u=>keys[u.key.toLowerCase()]=0
+onblur=()=>{keys={};if(mode=='play')mode='pause'}
+</script></html>
